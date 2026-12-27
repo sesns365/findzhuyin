@@ -186,7 +186,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 /* 聲音 */
 let ac;const buf={};
 function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
-async function load(n){if(buf[n]!==undefined)return buf[n];buf[n]=null;try{const r=await fetch((window.SND&&SND[n])||('audio/'+n+'.mp3'));if(r.ok)buf[n]=await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}return buf[n]}
+// 存的是載入中的 Promise，同一個音檔正在下載時再按一次也會等它載完
+function load(n){return buf[n]=buf[n]||(async()=>{try{const r=await fetch((window.SND&&SND[n])||('audio/'+n+'.mp3'));if(r.ok)return await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}delete buf[n];return null})()}
 let vsrc;
 async function play(n,voice){if(!window.AudioContext&&!window.webkitAudioContext)return false;const c=ctx(),b=await load(n);if(!b)return false;if(voice&&vsrc)try{vsrc.stop()}catch(e){}const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();if(voice)vsrc=s;return true}
 const pad=i=>String(i+1).padStart(2,'0');
